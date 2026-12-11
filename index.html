@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>마지막 3일 | 생존 시뮬레이션</title>
+<style>
+:root{--navy:#102c43;--navy2:#183d57;--panel:#204a64;--gold:#ffd35a;--cream:#f7f1df;--muted:#b8cbd4;--green:#82d66c;--red:#ff7770}
+*{box-sizing:border-box}body{margin:0;background:#0b2030;color:#fff;font-family:system-ui,-apple-system,"Noto Sans KR",sans-serif}
+button,select{font:inherit}button{cursor:pointer;border:0}
+.screen{min-height:100vh;display:none}.screen.active{display:flex}
+#titleScreen{align-items:center;justify-content:center;padding:24px;background:linear-gradient(180deg,#61b4d6 0%,#b5e1e4 43%,#1783a1 44%,#e7c98d 100%);position:relative;overflow:hidden}
+#titleScreen:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(8,39,54,.25),transparent 50%,rgba(8,39,54,.15))}
+.title-card{z-index:1;text-align:center;width:min(680px,100%);padding:44px 24px;background:rgba(11,42,61,.42);border:1px solid rgba(255,255,255,.35);border-radius:24px;backdrop-filter:blur(5px);box-shadow:0 24px 70px #09283d66}
+.logo{font-size:clamp(3rem,9vw,6.5rem);font-weight:1000;letter-spacing:-.08em;text-shadow:0 5px 0 #b78d46,0 10px 20px #17364c;line-height:1.05;margin:0 0 12px}
+.subtitle{letter-spacing:.25em;color:#e8f7ff;font-weight:700;margin-bottom:34px}
+.menu{display:grid;gap:10px;width:min(280px,100%);margin:auto}
+.btn{padding:13px 18px;border-radius:10px;background:#173f5a;color:#fff;font-weight:800;border:1px solid #ffffff25;box-shadow:0 4px 0 #0b293c;transition:.15s}
+.btn:hover{filter:brightness(1.16);transform:translateY(-1px)}.btn.primary{background:linear-gradient(#ffe16e,#ffc83d);color:#24384a;box-shadow:0 4px 0 #bd8a25}.btn:disabled{opacity:.4;cursor:not-allowed;transform:none}
+.island-art{position:absolute;inset:0;pointer-events:none;opacity:.9}
+.island-art svg{width:100%;height:100%}
+#gameScreen{padding:14px;justify-content:center;background:radial-gradient(ellipse at top,#28617a,#0b2030 70%)}
+.game-wrap{width:min(1400px,100%);display:flex;flex-direction:column;gap:10px}
+.topbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#102e45;border:1px solid #45677a;border-radius:12px;padding:10px 14px;box-shadow:0 5px 18px #0004}
+.daybox{font-size:1.1rem;font-weight:900;white-space:nowrap}.daybox span{color:var(--gold)}
+.action-counter{font-size:.8rem;background:#355b70;padding:6px 10px;border-radius:7px;color:#ffe17a;font-weight:800}
+.resources{display:flex;gap:8px;flex:1;justify-content:center;flex-wrap:wrap}
+.resource{background:#24465d;border-radius:8px;padding:6px 11px;font-weight:800;min-width:78px;text-align:center}.resource small{color:#bdd0d9;font-weight:600;margin-right:5px}
+.weather{font-size:.85rem;color:#d6e6ec;white-space:nowrap}
+.main-grid{display:grid;grid-template-columns:255px minmax(300px,1fr) 255px;gap:10px;min-height:490px}
+.panel{background:linear-gradient(145deg,#214b65,#15374f);border:1px solid #45677a;border-radius:12px;padding:12px;box-shadow:0 6px 18px #0003}
+.panel h3{margin:0 0 10px;font-size:.95rem;color:#ffe28a;display:flex;align-items:center;gap:7px}
+.survivor{display:flex;gap:10px;align-items:center;background:#102e45;border:1px solid #41657a;border-radius:9px;padding:9px;margin-bottom:8px;cursor:pointer;transition:.15s}
+.survivor.selected{outline:2px solid var(--gold);background:#28536b}
+.avatar{width:43px;height:43px;flex:none;border-radius:12px;display:grid;place-items:center;font-size:1.7rem;background:linear-gradient(145deg,#f5d7ae,#b4d6d1)}
+.person{flex:1;min-width:0}.person strong{font-size:.88rem}.trait{font-size:.68rem;color:#9ed4df;margin-left:4px}
+.statline{display:flex;align-items:center;gap:6px;font-size:.68rem;margin-top:5px;color:#d5e2e6}
+.bar{height:7px;background:#425c68;border-radius:9px;overflow:hidden;flex:1}.bar i{display:block;height:100%;border-radius:9px;background:var(--green)}.bar.hunger i{background:#ffc94d}
+.scene{position:relative;overflow:hidden;min-height:490px;border-radius:12px;border:1px solid #52788b;background:#65b8d3}
+.scene svg{position:absolute;inset:0;width:100%;height:100%}
+.scene-label{position:absolute;background:#143b54e8;border:1px solid #ffffff55;border-radius:20px;padding:5px 9px;font-size:.72rem;font-weight:800;box-shadow:0 3px 8px #0004}
+#shelterLabel{left:10%;top:42%}#storageLabel{right:10%;top:48%}#fireLabel{left:47%;top:73%}#gardenLabel{left:9%;bottom:12%}
+.structure{filter:drop-shadow(0 4px 4px #163c4a88)}
+.scene-note{position:absolute;bottom:10px;right:12px;color:#f3fbff;font-size:.7rem;text-shadow:0 2px 3px #16384c}
+.action-list{display:grid;gap:7px}
+.action-btn{display:flex;align-items:center;gap:9px;text-align:left;padding:10px;background:#14364e;color:#fff;border:1px solid #507087;border-radius:8px;font-weight:800;font-size:.86rem}
+.action-btn .ico{font-size:1.2rem;width:24px;text-align:center}.action-btn.active{background:#38657a;border-color:#ffe17a;box-shadow:inset 0 0 0 1px #ffe17a}
+.action-btn:hover{background:#315d73}
+.select-label{font-size:.72rem;color:#bcd1da;margin:12px 0 5px;display:block}
+select{width:100%;padding:9px;border-radius:8px;border:1px solid #638092;background:#102e45;color:#fff}
+#execute{width:100%;margin-top:10px}
+.facility-list{border-top:1px solid #557184;margin-top:12px;padding-top:10px;font-size:.76rem;color:#d4e2e7;line-height:1.8}
+.facility-list b{color:#ffe18a}
+.bottom-grid{display:grid;grid-template-columns:1fr 255px;gap:10px}
+.log{height:125px;overflow:auto;background:#0e293d;border:1px solid #45677a;border-radius:9px;padding:9px 12px;font-size:.75rem;color:#cbdde4}
+.log p{margin:3px 0;border-bottom:1px solid #ffffff0b;padding-bottom:3px}.log p:first-child{color:#ffe18a}
+.hint{font-size:.72rem;color:#b9cbd4;line-height:1.6}
+.modal-back{position:fixed;inset:0;background:#061521c9;display:none;align-items:center;justify-content:center;padding:18px;z-index:10}.modal-back.show{display:flex}
+.modal{width:min(520px,100%);background:#173d56;border:1px solid #66879a;border-radius:16px;padding:24px;box-shadow:0 20px 70px #0008}.modal h2{margin-top:0;color:#ffe18a}.modal p{line-height:1.7;color:#e1edf0}.modal .btn{margin-top:10px}
+#resultScreen{align-items:center;justify-content:center;padding:24px;background:linear-gradient(140deg,#123c54,#0b2030 70%)}
+.result-card{width:min(720px,100%);background:#173d56;border:1px solid #6b8c9c;border-radius:18px;padding:clamp(20px,4vw,38px);box-shadow:0 20px 70px #0007;text-align:center}
+.result-card h1{font-size:clamp(2rem,6vw,3.5rem);margin:0;color:#ffe17a}.result-sub{color:#c5dce4}
+.result-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:22px 0}.result-stat{background:#0e2c42;border-radius:10px;padding:14px}.result-stat strong{display:block;font-size:1.4rem;color:#ffe17a}.final-people{text-align:left;background:#0e2c42;padding:12px;border-radius:10px}
+.final-person{display:flex;align-items:center;gap:10px;padding:8px;border-bottom:1px solid #ffffff18}.final-person:last-child{border:0}
+.result-actions{display:flex;gap:10px;justify-content:center;margin-top:20px;flex-wrap:wrap}
+@media(max-width:900px){.main-grid{grid-template-columns:1fr 1fr}.scene{grid-column:1/-1;grid-row:1;min-height:390px}.left-panel{grid-column:1}.right-panel{grid-column:2}.bottom-grid{grid-template-columns:1fr}}
+@media(max-width:560px){#gameScreen{padding:8px}.topbar{padding:8px}.resources{justify-content:flex-start;order:3;width:100%}.main-grid{grid-template-columns:1fr}.scene{grid-column:1;grid-row:1;min-height:330px}.left-panel,.right-panel{grid-column:1}.bottom-grid{grid-template-columns:1fr}.log{height:110px}.result-stats{grid-template-columns:1fr 1fr}.result-stat:last-child{grid-column:1/-1}}
+</style>
+</head>
+<body>
+<section id="titleScreen" class="screen active">
+  <div class="island-art" aria-hidden="true">
+    <svg viewBox="0 0 1200 760" preserveAspectRatio="xMidYMid slice">
+      <defs><linearGradient id="sea" x2="0" y2="1"><stop stop-color="#55b9d4"/><stop offset="1" stop-color="#08718e"/></linearGradient><linearGradient id="sand" x2="0" y2="1"><stop stop-color="#f3d89b"/><stop offset="1" stop-color="#bd965d"/></linearGradient></defs>
+      <path fill="url(#sea)" d="M0 270Q240 220 430 280T820 260T1200 290V760H0Z"/><path fill="#4d9c75" d="M510 300l95-105 50 50 55-90 80 100 70 50z"/><path fill="#2d785e" d="M650 270l60-85 30 40 55-70 80 95z"/>
+      <path fill="url(#sand)" d="M0 430Q170 350 330 430T690 430Q850 380 1200 450V760H0Z"/>
+      <g fill="#2c7658"><path d="M0 250Q45 140 90 180Q70 90 135 75Q160 155 125 200Q215 150 235 205Q145 210 100 280Z"/><path d="M1020 330q-10-130 45-145q40 55 10 125q80-70 110-15q-75 0-120 75z"/></g>
+      <g fill="#78634b"><path d="M120 560l40-45 45 50zM790 560l50-55 45 60zM950 630l30-40 40 45z"/></g>
+      <path d="M0 450q230-55 390 20t350 0q220-80 460 5" fill="none" stroke="#fff" stroke-width="8" opacity=".28"/>
+      <g transform="translate(850 440)"><path d="M0 55h200l-25 25H35z" fill="#614d3b"/><path d="M80 55V-25l75 80z" fill="#eee0bd"/><path d="M82-25l-45 80h45z" fill="#d6c7a7"/></g>
+      <circle cx="1020" cy="90" r="55" fill="#fff4c6" opacity=".8"/>
+    </svg>
+  </div>
+  <div class="title-card">
+    <h1 class="logo">마지막 3일</h1><div class="subtitle">THE LAST THREE DAYS · SURVIVAL</div>
+    <div class="menu">
+      <button class="btn primary" onclick="startGame()">▶ 게임 시작</button>
+      <button class="btn" onclick="showHelp()">▣ 게임 설명</button>
+      <button class="btn" onclick="document.getElementById('credits').classList.add('show')">ⓘ 게임 정보</button>
+    </div>
+  </div>
+</section>
+
+<section id="gameScreen" class="screen">
+ <div class="game-wrap">
+  <header class="topbar">
+   <div class="daybox">☀️ <span id="dayText">DAY 1 / 3</span></div>
+   <div class="action-counter">행동 횟수 <b id="actionText">4회</b></div>
+   <div class="resources">
+    <div class="resource"><small>🥩 식량</small><b id="food">15</b></div>
+    <div class="resource"><small>🪵 나무</small><b id="wood">8</b></div>
+    <div class="resource"><small>🪨 돌</small><b id="stone">5</b></div>
+   </div>
+   <div class="weather" id="weather">☁️ 날씨: 맑음</div>
+   <button class="btn" style="padding:7px 10px" onclick="showHelp()">⚙</button>
+  </header>
+  <div class="main-grid">
+   <aside class="panel left-panel">
+    <h3>👥 생존자</h3>
+    <div id="survivors"></div>
+    <div class="hint">생존자를 선택한 뒤 행동을 실행하세요. 인물마다 잘하는 일이 다릅니다.</div>
+   </aside>
+   <main class="scene">
+    <svg viewBox="0 0 800 520" preserveAspectRatio="xMidYMid slice" aria-label="무인도 캠프">
+     <defs><linearGradient id="sky2" x2="0" y2="1"><stop stop-color="#66c0dc"/><stop offset="1" stop-color="#d6e9d8"/></linearGradient><linearGradient id="water2" x2="0" y2="1"><stop stop-color="#2ba7c0"/><stop offset="1" stop-color="#08748e"/></linearGradient></defs>
+     <rect width="800" height="520" fill="url(#sky2)"/><path d="M0 210Q100 165 210 205T430 195T800 210V340H0Z" fill="url(#water2)"/>
+     <path d="M350 220l75-100 50 50 60-90 80 100 80 60z" fill="#438d70"/><path d="M430 190l50-80 30 45 55-65 70 95z" fill="#2e765e"/>
+     <path d="M0 300Q130 245 250 310T500 300Q650 250 800 310V520H0Z" fill="#e7c98d"/><path d="M0 360q180-60 330 0t470-10" fill="none" stroke="#fff4d7" stroke-width="9" opacity=".55"/>
+     <g fill="#357b59"><path d="M0 300q-15-115 45-150q55 48 25 125q75-55 115-5q-80-5-140 80z"/><path d="M730 310q-10-100 45-135q40 50 15 110q60-40 90 0q-70-2-115 55z"/></g>
+     <g fill="#8c795e"><path d="M120 420l45-38 42 44zM615 410l42-52 55 58zM520 470l35-25 35 29z"/></g>
+     <!-- shelter -->
+     <g class="structure" transform="translate(115 235)"><path d="M0 85L95 5l120 80v115H0z" fill="#a77b45"/><path d="M0 85L95 5l120 80-15 20L95 40 15 105z" fill="#d7a95f"/><path d="M80 200v-78h52v78" fill="#684a32"/><path d="M-8 90L95 0l130 90" fill="none" stroke="#684b31" stroke-width="12"/></g>
+     <!-- storage -->
+     <g class="structure" transform="translate(560 300)"><rect x="0" y="30" width="115" height="90" rx="5" fill="#9c7041"/><path d="M-5 30L57 -5l65 35z" fill="#c69a5d"/><path d="M20 45h75v55H20z" fill="#b88a50"/><path d="M55 45v55" stroke="#775536" stroke-width="5"/></g>
+     <!-- campfire -->
+     <g class="structure" transform="translate(390 365)"><ellipse cx="0" cy="42" rx="65" ry="18" fill="#ad895c"/><path d="M-40 35l80 15M-35 50l70-25" stroke="#68452e" stroke-width="13" stroke-linecap="round"/><path d="M0 38Q-40 5 -8-25Q-5 0 15 2Q35 17 0 38" fill="#ffb52d"/><path d="M0 35Q-17 12 0-5Q10 10 14 17Q16 30 0 35" fill="#fff1a1"/></g>
+     <!-- garden -->
+     <g class="structure" transform="translate(65 400)"><rect width="170" height="65" fill="#8b633e" stroke="#60482f" stroke-width="8"/><path d="M15 0v65M55 0v65M95 0v65M135 0v65M0 32h170" stroke="#c18e52" stroke-width="5"/><g fill="#4c9a55"><circle cx="30" cy="17" r="9"/><circle cx="75" cy="48" r="10"/><circle cx="120" cy="17" r="9"/></g></g>
+     <!-- boat -->
+     <g transform="translate(665 225)"><path d="M0 40h105l-18 20H20z" fill="#654c37"/><path d="M43 40V-10l48 50z" fill="#f3e6c4"/></g>
+    </svg>
+    <div class="scene-label" id="shelterLabel">🏕️ 임시 거처</div><div class="scene-label" id="storageLabel">📦 저장고</div><div class="scene-label" id="fireLabel">🔥 모닥불</div><div class="scene-label" id="gardenLabel">🌱 채집 장소</div>
+    <div class="scene-note">무인도 캠프 · 구조대 도착까지 3일</div>
+   </main>
+   <aside class="panel right-panel">
+    <h3>⚒ 행동 선택</h3>
+    <div class="action-list" id="actionList">
+     <button class="action-btn active" data-action="food" onclick="chooseAction('food')"><span class="ico">🌿</span> 식량 채집</button>
+     <button class="action-btn" data-action="wood" onclick="chooseAction('wood')"><span class="ico">🪵</span> 나무 채집</button>
+     <button class="action-btn" data-action="stone" onclick="chooseAction('stone')"><span class="ico">🪨</span> 돌 채집</button>
+     <button class="action-btn" data-action="build" onclick="chooseAction('build')"><span class="ico">🔨</span> 시설 건설</button>
+     <button class="action-btn" data-action="rest" onclick="chooseAction('rest')"><span class="ico">🛏️</span> 휴식</button>
+    </div>
+    <label class="select-label" for="personSelect">생존자 선택</label>
+    <select id="personSelect" onchange="selectPerson(Number(this.value))"><option value="0">김철수</option><option value="1">이영희</option><option value="2">박민수</option></select>
+    <div id="buildChoice" style="display:none">
+     <label class="select-label" for="facilitySelect">건설 시설</label>
+     <select id="facilitySelect"><option value="shelter">임시 거처 · 🪵 6 / 🪨 2</option><option value="storage">저장고 · 🪵 5 / 🪨 3</option><option value="fire">모닥불 · 🪵 4 / 🪨 2</option></select>
+    </div>
+    <button id="execute" class="btn primary" onclick="executeAction()">▶ 행동 실행</button>
+    <div class="facility-list"><b>시설 효과</b><br>🏕️ 임시 거처: 폭우 피해 감소<br>📦 저장고: 식량 손실 감소<br>🔥 모닥불: 휴식 회복량 증가<br><span id="builtList">건설된 시설: 없음</span></div>
+   </aside>
+  </div>
+  <div class="bottom-grid">
+   <div class="panel"><h3>📒 이벤트 및 행동 로그</h3><div class="log" id="log"><p>14:00 무인도에 고립되었습니다. 구조대가 도착할 때까지 3일을 버텨야 합니다.</p></div></div>
+   <div class="panel"><h3>📌 생존 가이드</h3><div class="hint">하루가 끝나면 생존자 3명의 식량을 정산합니다. 식량이 부족하면 포만도가 감소합니다. 날씨와 사건에 대비해 시설을 건설하세요.</div></div>
+  </div>
+ </div>
+</section>
+
+<section id="resultScreen" class="screen">
+ <div class="result-card">
+  <div style="font-size:3rem">🚁</div><h1 id="endingTitle">구조 완료</h1><p class="result-sub" id="endingDesc">구조대가 무인도에 도착했습니다.</p>
+  <div class="result-stats">
+   <div class="result-stat">생존 인원<strong id="aliveCount">3 / 3</strong></div>
+   <div class="result-stat">최종 생존 상태<strong id="endingState">안정</strong></div>
+   <div class="result-stat">버틴 시간<strong>3일</strong></div>
+  </div>
+  <div class="final-people" id="finalPeople"></div>
+  <div class="result-actions"><button class="btn" onclick="startGame()">↻ 다시 시작</button><button class="btn primary" onclick="showScreen('titleScreen')">⌂ 타이틀로</button></div>
+ </div>
+</section>
+
+<div class="modal-back" id="helpModal"><div class="modal"><h2>📖 게임 설명</h2><p>세 명의 생존자와 함께 구조대가 도착할 때까지 3일 동안 살아남으세요. 하루에 주어지는 행동 기회는 4회입니다.</p><p><b>채집:</b> 식량·나무·돌을 확보합니다. <b>건설:</b> 임시 거처, 저장고, 모닥불을 만듭니다. <b>휴식:</b> 선택한 생존자의 체력을 회복합니다.</p><p>김철수는 나무와 돌, 이영희는 식량, 박민수는 건설에 특화되어 있습니다. 하루가 끝나면 식량이 소비되고 랜덤 이벤트가 발생할 수 있습니다. 3일 뒤 생존 인원과 상태에 따라 엔딩이 결정됩니다.</p><button class="btn primary" onclick="closeHelp()">확인</button></div></div>
+<div class="modal-back" id="credits"><div class="modal"><h2>마지막 3일</h2><p>1인 생존 / 자원 관리 시뮬레이션<br>플레이 시간 약 10~15분<br><br>기획서 기반 웹 MVP 프로토타입</p><button class="btn primary" onclick="document.getElementById('credits').classList.remove('show')">닫기</button></div></div>
+<script>
+const initialSurvivors=()=>[
+ {name:"김철수",emoji:"👨🏻‍🌾",trait:"채집 특화",hp:100,hunger:75,alive:true},
+ {name:"이영희",emoji:"👩🏻‍🌾",trait:"식량 특화",hp:100,hunger:85,alive:true},
+ {name:"박민수",emoji:"🧑🏻‍🔧",trait:"건설 특화",hp:100,hunger:75,alive:true}
+];
+let game;
+function freshGame(){return {day:1,actions:4,food:15,wood:8,stone:5,survivors:initialSurvivors(),selected:0,action:"food",built:{shelter:false,storage:false,fire:false},weather:"맑음",logs:[]}}
+function showScreen(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active')}
+function startGame(){game=freshGame();showScreen('gameScreen');log("DAY 1 시작! 생존을 위한 첫 행동을 선택하세요.");render()}
+function showHelp(){document.getElementById('helpModal').classList.add('show')}
+function closeHelp(){document.getElementById('helpModal').classList.remove('show')}
+function log(msg){if(!game)return;game.logs.unshift(`${String(14-game.logs.length%4).padStart(2,'0')}:00 ${msg}`);game.logs=game.logs.slice(0,35);const el=document.getElementById('log');el.innerHTML=game.logs.map(x=>`<p>${x}</p>`).join('')}
+function chooseAction(action){game.action=action;document.querySelectorAll('.action-btn').forEach(b=>b.classList.toggle('active',b.dataset.action===action));document.getElementById('buildChoice').style.display=action==='build'?'block':'none';}
+function selectPerson(i){game.selected=i;renderSurvivors()}
+function renderSurvivors(){document.getElementById('survivors').innerHTML=game.survivors.map((s,i)=>`<div class="survivor ${i===game.selected?'selected':''}" onclick="selectPerson(${i})"><div class="avatar">${s.emoji}</div><div class="person"><strong>${s.name}</strong><span class="trait">${s.trait}</span><div class="statline">♥ <div class="bar"><i style="width:${s.hp}%"></i></div><span>${s.hp}</span></div><div class="statline">🍗 <div class="bar hunger"><i style="width:${s.hunger}%"></i></div><span>${s.hunger}</span></div></div></div>`).join('')}
+function render(){document.getElementById('dayText').textContent=`DAY ${game.day} / 3`;document.getElementById('actionText').textContent=`${game.actions}회`;document.getElementById('food').textContent=game.food;document.getElementById('wood').textContent=game.wood;document.getElementById('stone').textContent=game.stone;document.getElementById('weather').textContent=`☁️ 날씨: ${game.weather}`;document.getElementById('personSelect').value=game.selected;document.getElementById('builtList').innerHTML='건설된 시설: '+Object.entries(game.built).filter(x=>x[1]).map(x=>({shelter:'임시 거처',storage:'저장고',fire:'모닥불'}[x[0]])).join(', ');if(!Object.values(game.built).some(Boolean))document.getElementById('builtList').textContent='건설된 시설: 없음';renderSurvivors();document.getElementById('execute').disabled=game.actions<=0||!game.survivors[game.selected].alive}
+function executeAction(){if(game.actions<=0)return;const s=game.survivors[game.selected];if(!s.alive){log("생존하지 못한 인물은 행동할 수 없습니다.");return}let msg="";
+ if(game.action==='food'){let amount=game.selected===1?7:4;game.food+=amount;msg=`${s.name}이(가) 식량 ${amount}개를 채집했습니다.`}
+ if(game.action==='wood'){let amount=game.selected===0?6:3;game.wood+=amount;msg=`${s.name}이(가) 나무 ${amount}개를 채집했습니다.`}
+ if(game.action==='stone'){let amount=game.selected===0?5:2;game.stone+=amount;msg=`${s.name}이(가) 돌 ${amount}개를 채집했습니다.`}
+ if(game.action==='build'){const f=document.getElementById('facilitySelect').value;const costs={shelter:[6,2],storage:[5,3],fire:[4,2]};const names={shelter:'임시 거처',storage:'저장고',fire:'모닥불'};let [w,st]=costs[f];if(game.selected===2)w=Math.max(1,w-1);if(game.built[f]){log(`${names[f]}은(는) 이미 건설되어 있습니다.`);return}if(game.wood<w||game.stone<st){log(`자원이 부족합니다. ${names[f]} 건설에는 나무 ${w}, 돌 ${st}이 필요합니다.`);return}game.wood-=w;game.stone-=st;game.built[f]=true;msg=`${s.name}이(가) ${names[f]} 건설을 완료했습니다.`}
+ if(game.action==='rest'){let heal=game.built.fire?28:18;s.hp=Math.min(100,s.hp+heal);s.hunger=Math.max(0,s.hunger-3);msg=`${s.name}이(가) 휴식하여 체력 ${heal}을 회복했습니다.`}
+ if(game.action==='build'&&game.selected===2)msg+=" (건설 특화: 나무 1개 절약)";
+ game.actions--;log(msg);render();if(game.actions===0)setTimeout(endDay,450)}
+function endDay(){if(!game||!document.getElementById('gameScreen').classList.contains('active')||game.actions!==0)return;
+ let need=game.survivors.filter(s=>s.alive).length*2;
+ if(game.built.storage){need=Math.max(0,need-1);log("저장고 효과로 식량 손실이 1 감소했습니다.")}
+ if(game.food>=need){game.food-=need;game.survivors.forEach(s=>{if(s.alive)s.hunger=Math.min(100,s.hunger+10)});log(`하루 식량 ${need}개를 소비했습니다. 생존자들이 식사를 했습니다.`)}
+ else{let shortage=need-game.food;game.food=0;game.survivors.filter(s=>s.alive).forEach(s=>{s.hunger=Math.max(0,s.hunger-25);s.hp=Math.max(0,s.hp-8)});log(`식량이 ${shortage}개 부족합니다! 생존자들의 상태가 악화되었습니다.`)}
+ const events=[
+  ()=>{game.weather='폭우';let dmg=game.built.shelter?3:12;game.survivors.filter(s=>s.alive).forEach(s=>s.hp=Math.max(0,s.hp-dmg));log(`랜덤 이벤트: 폭우! ${game.built.shelter?'임시 거처가 피해를 줄였습니다.':'비를 피하지 못해 체력이 감소했습니다.'}`)},
+  ()=>{game.weather='맑음';if(game.food>0){game.food=Math.max(0,game.food-2);log("랜덤 이벤트: 야생동물이 식량 일부를 가져갔습니다. (식량 -2)")}else{game.survivors.filter(s=>s.alive).forEach(s=>s.hp=Math.max(0,s.hp-5));log("랜덤 이벤트: 야생동물이 캠프 주변에 나타났습니다. 모두 조심하세요.")}},
+  ()=>{game.weather='흐림';let target=game.survivors[Math.floor(Math.random()*3)];if(target.alive){target.hp=Math.max(0,target.hp-10);log(`랜덤 이벤트: ${target.name}이(가) 이동 중 부상을 입었습니다. (체력 -10)`)}else log("랜덤 이벤트: 부상자가 발생할 뻔했지만 다행히 무사했습니다.")},
+  ()=>{game.weather='맑음';log("오늘은 특별한 사건 없이 지나갔습니다.")}
+ ];
+ events[Math.floor(Math.random()*events.length)]();
+ game.survivors.forEach(s=>{if(s.alive&&s.hp<=0){s.alive=false;log(`${s.name}이(가) 탈진하여 생존하지 못했습니다.`)}});
+ render();
+ if(game.day===3){setTimeout(finishGame,650)}else{game.day++;game.actions=4;setTimeout(()=>{if(document.getElementById('gameScreen').classList.contains('active')){log(`DAY ${game.day} 시작! 행동 기회 4회가 주어졌습니다.`);render()}},350)}
+}
+function finishGame(){let alive=game.survivors.filter(s=>s.alive);let avg=alive.length?Math.round(alive.reduce((a,s)=>a+s.hp+s.hunger,0)/(alive.length*2)):0;let title,desc,state;if(alive.length===3&&avg>=65){title="구조 완료";desc="세 명의 생존자가 모두 무사히 구조되었습니다!";state="모두 양호"}else if(alive.length>=2){title="부분 구조";desc="힘든 시간을 버텨낸 생존자들이 구조대와 만났습니다.";state="일부 위험"}else if(alive.length===1){title="간신히 생존";desc="단 한 명의 생존자가 마지막까지 버텨 구조되었습니다.";state="위험"}else{title="구조 실패";desc="구조대가 도착했지만 생존자를 찾지 못했습니다.";state="생존자 없음"}
+ document.getElementById('endingTitle').textContent=title;document.getElementById('endingDesc').textContent=desc;document.getElementById('aliveCount').textContent=`${alive.length} / 3`;document.getElementById('endingState').textContent=state;document.getElementById('finalPeople').innerHTML=game.survivors.map(s=>`<div class="final-person"><span style="font-size:1.7rem">${s.emoji}</span><div style="flex:1"><b>${s.name}</b><div class="hint">${s.alive?'생존':'생존 실패'} · 체력 ${s.hp}/100 · 포만도 ${s.hunger}/100</div></div><b style="color:${s.alive?'#8fe38a':'#ff8b83'}">${s.alive?'생존':'실종'}</b></div>`).join('');showScreen('resultScreen')}
+</script>
+</body></html>
